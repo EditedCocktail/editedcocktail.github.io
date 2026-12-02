@@ -56,6 +56,7 @@
       </a>
       <nav class="site-nav">
         <a href="#releases" data-i18n="nav.releases">Releases</a>
+        <a href="#apps" data-i18n="nav.apps">Apps</a>
         <a href="#latest" data-i18n="nav.download">Download</a>
         <a href="https://gitlab.com/editedcocktail1/runtimely" data-i18n="nav.source">Source</a>
       </nav>
@@ -167,6 +168,21 @@
       </header>
       <div class="release-list" id="releases-list" aria-live="polite">
         <p class="status" data-i18n="releases.loading">Loading releases…</p>
+      </div>
+    </section>
+
+    <section class="apps wrap" id="apps" aria-labelledby="apps-title">
+      <header class="section-head">
+        <div>
+          <h2 id="apps-title" data-i18n="apps.title">Apps catalogue</h2>
+          <p data-i18n="apps.subtitle">Apps you can install in Runtimely.</p>
+        </div>
+        <div class="section-controls">
+          <p class="panel-hint" data-i18n="apps.notesLanguage">Changelogs are shown as published.</p>
+        </div>
+      </header>
+      <div class="apps-grid" id="apps-list" aria-live="polite">
+        <p class="status" data-i18n="apps.loading">Loading apps…</p>
       </div>
     </section>
   </main>

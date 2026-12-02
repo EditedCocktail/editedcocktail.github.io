@@ -10,6 +10,7 @@ globalThis.RuntimelySiteWords = {
     'theme.light': 'Light',
 
     'nav.releases': 'Releases',
+    'nav.apps': 'Apps',
     'nav.download': 'Download',
     'nav.source': 'Source',
 
@@ -51,6 +52,16 @@ globalThis.RuntimelySiteWords = {
     'releases.fixes': 'Fixes',
     'releases.misc': 'Misc',
 
+    'apps.title': 'Apps catalogue',
+    'apps.subtitle': 'Apps you can install in Runtimely.',
+    'apps.notesLanguage': 'Changelogs are shown as published.',
+    'apps.loading': 'Loading apps…',
+    'apps.empty': 'No apps yet.',
+    'apps.error': 'The apps catalogue could not be loaded.',
+    'apps.retry': 'Try again',
+    'apps.download': 'Download',
+    'apps.changelog': 'Changelog',
+
     'footer.built': 'Built by Editely',
     'footer.app': 'App source',
     'footer.site': 'Website source',
@@ -68,6 +79,7 @@ globalThis.RuntimelySiteWords = {
     'theme.light': 'Светлая',
 
     'nav.releases': 'Релизы',
+    'nav.apps': 'Приложения',
     'nav.download': 'Скачать',
     'nav.source': 'Исходники',
 
@@ -108,6 +120,16 @@ globalThis.RuntimelySiteWords = {
     'releases.improvements': 'Улучшения',
     'releases.fixes': 'Исправления',
     'releases.misc': 'Прочее',
+
+    'apps.title': 'Каталог приложений',
+    'apps.subtitle': 'Приложения, которые можно установить в Runtimely.',
+    'apps.notesLanguage': 'Списки изменений показываются как опубликованы.',
+    'apps.loading': 'Загрузка приложений…',
+    'apps.empty': 'Приложений пока нет.',
+    'apps.error': 'Не удалось загрузить каталог приложений.',
+    'apps.retry': 'Повторить',
+    'apps.download': 'Скачать',
+    'apps.changelog': 'Изменения',
 
     'footer.built': 'Сделано Editely',
     'footer.app': 'Исходники приложения',

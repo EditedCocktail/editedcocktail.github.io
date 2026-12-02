@@ -2,6 +2,10 @@
   'use strict';
 
   const API = 'https://gitlab.com/api/v4/projects/editedcocktail1%2Fruntimely/releases?per_page=100';
+  // CATALOGUE_URL names the source and resolves relative fields; CATALOGUE_API_URL is fetched because raw web pages send no CORS header.
+  const CATALOGUE_URL = 'https://gitlab.com/editedcocktail1/runtimely-apps/-/raw/main/catalogue.json';
+  const CATALOGUE_API_URL = 'https://gitlab.com/api/v4/projects/editedcocktail1%2Fruntimely-apps/repository/files/catalogue.json/raw?ref=main';
+  const APPS_TIMEOUT_MS = 10_000;
   const LATEST = 'https://gitlab.com/editedcocktail1/runtimely/-/releases/permalink/latest/downloads/';
   const INSTALLER = 'Runtimely.zip';
   const PLUGINS = 'plugins.zip';
@@ -23,8 +27,15 @@
     error: false,
   };
 
+  const appsState = {
+    apps: [],
+    loading: true,
+    error: false,
+  };
+
   const nodes = {
     list: document.querySelector('#releases-list'),
+    appsList: document.querySelector('#apps-list'),
     month: document.querySelector('#release-month'),
     latestVersion: document.querySelector('#latest-version'),
     latestDate: document.querySelector('#latest-date'),
@@ -418,6 +429,7 @@
   }
 
   function render() {
+    renderApps();
     if (nodes.list === null) return;
     renderMonths();
     if (state.loading === true) {
@@ -448,6 +460,222 @@
       : state.releases.filter((release) => monthOf(release) === state.month);
     const held = visible.map((release) => releaseCard(release, release.tag_name === latest));
     nodes.list.replaceChildren(...held);
+  }
+
+  /** A field a catalogue entry may carry as anything but a string, read as carrying nothing. */
+  function settled(value) {
+    return typeof value === 'string' && value !== '' ? value : null;
+  }
+
+  /**
+   * A GitLab web raw URL (host/project/-/raw/ref/file) rewritten to the CORS-enabled API raw-file endpoint;
+   * any other URL is returned unchanged. `new URL` base stays CATALOGUE_URL; only the request target moves.
+   */
+  function corsUrl(url) {
+    let parsed;
+    try {
+      parsed = new URL(url);
+    } catch {
+      return url;
+    }
+    if (parsed.hostname !== 'gitlab.com') return url;
+    const match = /^(?<project>.+)\/-\/raw\/(?<ref>[^/]+)\/(?<file>.+)$/u.exec(parsed.pathname);
+    if (match === null) return url;
+    const project = encodeURIComponent(match.groups.project.replace(/^\//u, ''));
+    const file = match.groups.file.split('/').map(encodeURIComponent).join('%2F');
+    const ref = encodeURIComponent(match.groups.ref);
+    return `${parsed.origin}/api/v4/projects/${project}/repository/files/${file}/raw?ref=${ref}`;
+  }
+
+  /** A catalogue field naming another resource, resolved against the catalogue's own URL, or null. */
+  function resolveCatalogueUrl(value) {
+    if (typeof value !== 'string' || value.trim() === '') return null;
+    try {
+      return new URL(value, CATALOGUE_URL).href;
+    } catch {
+      return null;
+    }
+  }
+
+  /** One app per readable entry; a key holding no named app is skipped rather than drawn blank. */
+  function appEntriesOf(parsed) {
+    const entries = [];
+    for (const [id, entry] of Object.entries(parsed)) {
+      if (entry === null || typeof entry !== 'object' || Array.isArray(entry)) continue;
+      if (typeof entry.name !== 'string' || entry.name === '') continue;
+      entries.push({
+        id,
+        name: entry.name,
+        author: settled(entry.author),
+        version: settled(entry.version),
+        description: settled(entry.description),
+        icon: resolveCatalogueUrl(entry.icon),
+        rtp: settled(entry.rtp),
+        changelog: resolveCatalogueUrl(entry.changelog),
+        changelogText: null,
+      });
+    }
+    return entries;
+  }
+
+  /** The changelog file's raw text, or null when it cannot be read; a failed changelog never blocks the card. */
+  async function fetchChangelog(url) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), APPS_TIMEOUT_MS);
+    try {
+      const response = await fetch(corsUrl(url), { signal: controller.signal });
+      if (response.ok === false) return null;
+      return await response.text();
+    } catch {
+      return null;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  /** The app's square: a letter underneath, its icon over it once loaded; the letter stays if the icon fails. */
+  function appMark(app) {
+    const mark = document.createElement('span');
+    mark.className = 'app-mark';
+    mark.setAttribute('aria-hidden', 'true');
+    const [first] = Array.from(app.name.trim());
+    mark.textContent = first === undefined ? '' : first.toUpperCase();
+    if (app.icon !== null) {
+      const image = document.createElement('img');
+      image.alt = '';
+      image.src = app.icon;
+      image.draggable = false;
+      image.addEventListener('error', () => image.remove());
+      mark.append(image);
+    }
+    return mark;
+  }
+
+  function appCard(app) {
+    const article = document.createElement('article');
+    article.className = 'app-card panel';
+
+    const head = document.createElement('header');
+    head.className = 'app-head';
+    head.append(appMark(app));
+
+    const title = document.createElement('div');
+    title.className = 'app-title';
+    const name = document.createElement('h3');
+    name.textContent = app.name;
+    title.append(name);
+    if (app.author !== null) {
+      const author = document.createElement('p');
+      author.className = 'app-author';
+      author.textContent = app.author;
+      title.append(author);
+    }
+    head.append(title);
+
+    if (app.version !== null) {
+      const version = document.createElement('span');
+      version.className = 'chip app-version';
+      version.textContent = app.version;
+      head.append(version);
+    }
+    article.append(head);
+
+    if (app.description !== null) {
+      const description = document.createElement('p');
+      description.className = 'app-description';
+      description.textContent = app.description;
+      article.append(description);
+    }
+
+    const idLine = document.createElement('p');
+    idLine.className = 'app-id';
+    const idCode = document.createElement('code');
+    idCode.textContent = app.id;
+    idLine.append(idCode);
+    article.append(idLine);
+
+    if (app.rtp !== null) {
+      const actions = document.createElement('div');
+      actions.className = 'app-actions';
+      const download = document.createElement('a');
+      download.className = 'btn btn-accent btn-sm';
+      download.href = app.rtp;
+      download.append(icon('i-package'));
+      const label = document.createElement('span');
+      label.textContent = t('apps.download');
+      download.append(label);
+      actions.append(download);
+      article.append(actions);
+    }
+
+    // The changelog is shown as published: raw text, never run through the release-notes reader.
+    if (app.changelogText !== null) {
+      const changelog = document.createElement('div');
+      changelog.className = 'app-changelog';
+      const heading = document.createElement('h4');
+      heading.textContent = t('apps.changelog');
+      changelog.append(heading);
+      const pre = document.createElement('pre');
+      pre.className = 'app-changelog-text';
+      pre.textContent = app.changelogText;
+      changelog.append(pre);
+      article.append(changelog);
+    }
+
+    return article;
+  }
+
+  function renderApps() {
+    if (nodes.appsList === null) return;
+    if (appsState.loading === true) {
+      nodes.appsList.replaceChildren(statusLine(t('apps.loading')));
+      return;
+    }
+    if (appsState.error === true) {
+      const box = document.createElement('div');
+      box.className = 'status status-error';
+      const text = document.createElement('span');
+      text.textContent = t('apps.error');
+      const retry = document.createElement('button');
+      retry.type = 'button';
+      retry.className = 'btn';
+      retry.dataset.action = 'retry';
+      retry.textContent = t('apps.retry');
+      box.append(text, retry);
+      nodes.appsList.replaceChildren(box);
+      return;
+    }
+    if (appsState.apps.length === 0) {
+      nodes.appsList.replaceChildren(statusLine(t('apps.empty')));
+      return;
+    }
+    nodes.appsList.replaceChildren(...appsState.apps.map((app) => appCard(app)));
+  }
+
+  async function loadApps() {
+    appsState.loading = true;
+    appsState.error = false;
+    renderApps();
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), APPS_TIMEOUT_MS);
+    try {
+      const response = await fetch(CATALOGUE_API_URL, { signal: controller.signal, headers: { Accept: 'application/json' } });
+      if (response.ok === false) throw new Error(`HTTP ${response.status}`);
+      const held = await response.json();
+      if (held === null || typeof held !== 'object' || Array.isArray(held)) throw new Error('not a catalogue');
+      const entries = appEntriesOf(held);
+      appsState.apps = await Promise.all(entries.map(async (app) => {
+        if (app.changelog === null) return app;
+        return { ...app, changelogText: await fetchChangelog(app.changelog) };
+      }));
+    } catch {
+      appsState.apps = [];
+      appsState.error = true;
+    } finally {
+      clearTimeout(timer);
+      appsState.loading = false;
+      renderApps();
+    }
   }
 
   /** The `year.month` a release's tag starts with, or null for a tag outside that shape. */
@@ -518,7 +746,11 @@
     nodes.list?.addEventListener('click', (event) => {
       if (event.target instanceof Element && event.target.closest('[data-action="retry"]') !== null) load();
     });
+    nodes.appsList?.addEventListener('click', (event) => {
+      if (event.target instanceof Element && event.target.closest('[data-action="retry"]') !== null) loadApps();
+    });
     load();
+    loadApps();
   }
 
   start();

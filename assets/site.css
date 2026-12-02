@@ -658,30 +658,6 @@ a.btn {
   margin-top: auto;
 }
 
-.app-changelog h4 {
-  margin: var(--space-md) 0 var(--space-xs);
-  color: var(--color-text-default);
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-semibold);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-}
-
-/* Raw published text, not the release-notes rendering. */
-.app-changelog-text {
-  max-width: 78ch;
-  margin: 0;
-  overflow-x: auto;
-  padding: var(--space-md);
-  border: var(--size-border) solid var(--color-grey-light);
-  border-radius: var(--radius-md);
-  background: var(--color-background-default);
-  color: var(--color-text-secondary);
-  font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
-  font-size: var(--font-size-xs);
-  line-height: var(--line-height-normal);
-}
-
 .status {
   margin: 0;
   color: var(--color-text-secondary);

@@ -54,7 +54,6 @@ globalThis.RuntimelySiteWords = {
 
     'apps.title': 'Apps catalogue',
     'apps.subtitle': 'Apps you can install in Runtimely.',
-    'apps.notesLanguage': 'Changelogs are shown as published.',
     'apps.loading': 'Loading apps…',
     'apps.empty': 'No apps yet.',
     'apps.error': 'The apps catalogue could not be loaded.',
@@ -123,7 +122,6 @@ globalThis.RuntimelySiteWords = {
 
     'apps.title': 'Каталог приложений',
     'apps.subtitle': 'Приложения, которые можно установить в Runtimely.',
-    'apps.notesLanguage': 'Списки изменений показываются как опубликованы.',
     'apps.loading': 'Загрузка приложений…',
     'apps.empty': 'Приложений пока нет.',
     'apps.error': 'Не удалось загрузить каталог приложений.',

@@ -467,25 +467,6 @@
     return typeof value === 'string' && value !== '' ? value : null;
   }
 
-  /**
-   * A GitLab web raw URL (host/project/-/raw/ref/file) rewritten to the CORS-enabled API raw-file endpoint;
-   * any other URL is returned unchanged. `new URL` base stays CATALOGUE_URL; only the request target moves.
-   */
-  function corsUrl(url) {
-    let parsed;
-    try {
-      parsed = new URL(url);
-    } catch {
-      return url;
-    }
-    if (parsed.hostname !== 'gitlab.com') return url;
-    const match = /^(?<project>.+)\/-\/raw\/(?<ref>[^/]+)\/(?<file>.+)$/u.exec(parsed.pathname);
-    if (match === null) return url;
-    const project = encodeURIComponent(match.groups.project.replace(/^\//u, ''));
-    const file = match.groups.file.split('/').map(encodeURIComponent).join('%2F');
-    const ref = encodeURIComponent(match.groups.ref);
-    return `${parsed.origin}/api/v4/projects/${project}/repository/files/${file}/raw?ref=${ref}`;
-  }
 
   /** A catalogue field naming another resource, resolved against the catalogue's own URL, or null. */
   function resolveCatalogueUrl(value) {
@@ -512,26 +493,12 @@
         icon: resolveCatalogueUrl(entry.icon),
         rtp: settled(entry.rtp),
         changelog: resolveCatalogueUrl(entry.changelog),
-        changelogText: null,
       });
     }
     return entries;
   }
 
-  /** The changelog file's raw text, or null when it cannot be read; a failed changelog never blocks the card. */
-  async function fetchChangelog(url) {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), APPS_TIMEOUT_MS);
-    try {
-      const response = await fetch(corsUrl(url), { signal: controller.signal });
-      if (response.ok === false) return null;
-      return await response.text();
-    } catch {
-      return null;
-    } finally {
-      clearTimeout(timer);
-    }
-  }
+
 
   /** The app's square: a letter underneath, its icon over it once loaded; the letter stays if the icon fails. */
   function appMark(app) {
@@ -594,32 +561,29 @@
     idLine.append(idCode);
     article.append(idLine);
 
-    if (app.rtp !== null) {
+    if (app.rtp !== null || app.changelog !== null) {
       const actions = document.createElement('div');
       actions.className = 'app-actions';
-      const download = document.createElement('a');
-      download.className = 'btn btn-accent btn-sm';
-      download.href = app.rtp;
-      download.append(icon('i-package'));
-      const label = document.createElement('span');
-      label.textContent = t('apps.download');
-      download.append(label);
-      actions.append(download);
+      if (app.rtp !== null) {
+        const download = document.createElement('a');
+        download.className = 'btn btn-accent btn-sm';
+        download.href = app.rtp;
+        download.append(icon('i-package'));
+        const label = document.createElement('span');
+        label.textContent = t('apps.download');
+        download.append(label);
+        actions.append(download);
+      }
+      if (app.changelog !== null) {
+        const changelog = document.createElement('a');
+        changelog.className = 'btn btn-sm';
+        changelog.href = app.changelog;
+        changelog.target = '_blank';
+        changelog.rel = 'noopener noreferrer';
+        changelog.textContent = t('apps.changelog');
+        actions.append(changelog);
+      }
       article.append(actions);
-    }
-
-    // The changelog is shown as published: raw text, never run through the release-notes reader.
-    if (app.changelogText !== null) {
-      const changelog = document.createElement('div');
-      changelog.className = 'app-changelog';
-      const heading = document.createElement('h4');
-      heading.textContent = t('apps.changelog');
-      changelog.append(heading);
-      const pre = document.createElement('pre');
-      pre.className = 'app-changelog-text';
-      pre.textContent = app.changelogText;
-      changelog.append(pre);
-      article.append(changelog);
     }
 
     return article;
@@ -663,11 +627,7 @@
       if (response.ok === false) throw new Error(`HTTP ${response.status}`);
       const held = await response.json();
       if (held === null || typeof held !== 'object' || Array.isArray(held)) throw new Error('not a catalogue');
-      const entries = appEntriesOf(held);
-      appsState.apps = await Promise.all(entries.map(async (app) => {
-        if (app.changelog === null) return app;
-        return { ...app, changelogText: await fetchChangelog(app.changelog) };
-      }));
+      appsState.apps = appEntriesOf(held);
     } catch {
       appsState.apps = [];
       appsState.error = true;
